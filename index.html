@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planet Gravity & Escape Simulator</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@300;400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- Star Canvas Background -->
+  <canvas id="starCanvas"></canvas>
+  <!-- Particle Canvas -->
+  <canvas id="particleCanvas"></canvas>
+  <!-- Nebula Layer -->
+  <div class="nebula"></div>
+  <!-- Scanlines -->
+  <div class="scanlines"></div>
+
+  <!-- Planet Atmosphere Layer -->
+  <div id="atmosphereLayer" class="atmosphere"></div>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">⬡</span>
+        <span class="logo-text">GRAVITY<span class="accent">SIM</span></span>
+      </div>
+      <p class="tagline">Planetary Physics Simulator</p>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <main class="app-layout">
+
+    <!-- LEFT: Planet Selector -->
+    <aside class="panel planet-panel">
+      <h2 class="panel-title">Select Planet</h2>
+      <div class="planet-grid" id="planetGrid">
+        <button class="planet-btn active" data-planet="earth">
+          <div class="planet-icon earth-icon"></div>
+          <span class="planet-name">Earth</span>
+          <span class="planet-g">9.81 m/s²</span>
+        </button>
+        <button class="planet-btn" data-planet="moon">
+          <div class="planet-icon moon-icon"></div>
+          <span class="planet-name">Moon</span>
+          <span class="planet-g">1.62 m/s²</span>
+        </button>
+        <button class="planet-btn" data-planet="mars">
+          <div class="planet-icon mars-icon"></div>
+          <span class="planet-name">Mars</span>
+          <span class="planet-g">3.72 m/s²</span>
+        </button>
+        <button class="planet-btn" data-planet="jupiter">
+          <div class="planet-icon jupiter-icon"></div>
+          <span class="planet-name">Jupiter</span>
+          <span class="planet-g">24.79 m/s²</span>
+        </button>
+      </div>
+
+      <!-- Planet Info Card -->
+      <div class="info-card" id="planetInfo">
+        <div class="info-row">
+          <span class="info-label">Planet</span>
+          <span class="info-val" id="infoName">Earth</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Gravity</span>
+          <span class="info-val accent" id="infoGravity">9.81 m/s²</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Escape Velocity</span>
+          <span class="info-val" id="infoEscape">11.2 km/s</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Surface Temp</span>
+          <span class="info-val" id="infoTemp">15°C avg</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER: Simulation Arena -->
+    <section class="sim-arena" id="simArena">
+
+      <!-- Sky / Ground Environment -->
+      <div class="sky-layer" id="skyLayer">
+        <div class="stars-small" id="starsSmall"></div>
+      </div>
+      <div class="ground-layer" id="groundLayer">
+        <div class="ground-texture"></div>
+        <div class="ground-line"></div>
+      </div>
+
+      <!-- Drop Object -->
+      <div class="drop-obj" id="dropObj" style="display:none;">
+        <div class="obj-inner" id="objInner"></div>
+        <div class="obj-shadow" id="objShadow"></div>
+        <div class="obj-trail" id="objTrail"></div>
+      </div>
+
+      <!-- Rocket -->
+      <div class="rocket-wrap" id="rocketWrap" style="display:none;">
+        <div class="rocket" id="rocket">
+          <div class="rocket-body">🚀</div>
+          <div class="rocket-flame" id="rocketFlame"></div>
+        </div>
+        <div class="rocket-trail-container" id="rocketTrailContainer"></div>
+      </div>
+
+      <!-- Impact Flash -->
+      <div class="impact-flash" id="impactFlash"></div>
+
+      <!-- Arena Overlay Message -->
+      <div class="arena-msg" id="arenaMsg">
+        <span class="arena-msg-icon">↓</span>
+        <span>Click DROP to begin simulation</span>
+      </div>
+
+      <!-- Result Banner -->
+      <div class="result-banner" id="resultBanner"></div>
+
+    </section>
+
+    <!-- RIGHT: Controls + Stats -->
+    <aside class="panel controls-panel">
+
+      <!-- Object Controls -->
+      <h2 class="panel-title">Object Controls</h2>
+      <div class="control-group">
+        <label class="ctrl-label">
+          Mass <span class="ctrl-val" id="massVal">5 kg</span>
+        </label>
+        <input type="range" class="slider" id="massSlider" min="1" max="10" value="5" />
+        <div class="slider-ticks"><span>1</span><span>5</span><span>10</span></div>
+      </div>
+      <div class="control-group">
+        <label class="ctrl-label">
+          Size <span class="ctrl-val" id="sizeVal">60 px</span>
+        </label>
+        <input type="range" class="slider" id="sizeSlider" min="40" max="120" value="60" />
+        <div class="slider-ticks"><span>40</span><span>80</span><span>120</span></div>
+      </div>
+
+      <div class="btn-row">
+        <button class="cta-btn drop-btn" id="dropBtn">
+          <span class="btn-icon">●</span> DROP
+        </button>
+        <button class="cta-btn reset-btn" id="resetBtn">
+          <span class="btn-icon">↺</span> RESET
+        </button>
+      </div>
+
+      <!-- Physics Display -->
+      <h2 class="panel-title" style="margin-top:1.4rem;">Live Physics</h2>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Time</div>
+          <div class="stat-value" id="statTime">0.00</div>
+          <div class="stat-unit">seconds</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Gravity</div>
+          <div class="stat-value" id="statGravity">9.81</div>
+          <div class="stat-unit">m/s²</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Mass</div>
+          <div class="stat-value" id="statMass">5</div>
+          <div class="stat-unit">kg</div>
+        </div>
+        <div class="stat-box highlight-box">
+          <div class="stat-label">Force (F=mg)</div>
+          <div class="stat-value" id="statForce">49.05</div>
+          <div class="stat-unit">Newtons</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Velocity</div>
+          <div class="stat-value" id="statVelocity">0.00</div>
+          <div class="stat-unit">m/s</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Bounces</div>
+          <div class="stat-value" id="statBounces">0</div>
+          <div class="stat-unit">count</div>
+        </div>
+      </div>
+
+      <!-- Escape Velocity Section -->
+      <h2 class="panel-title" style="margin-top:1.4rem;">Escape Velocity</h2>
+      <div class="escape-section">
+        <div class="escape-info" id="escapeInfo">
+          Required: <span class="accent" id="escapeRequired">11.2 km/s</span>
+        </div>
+        <div class="control-group">
+          <label class="ctrl-label">
+            Launch Power <span class="ctrl-val" id="launchVal">50%</span>
+          </label>
+          <input type="range" class="slider" id="launchSlider" min="1" max="100" value="50" />
+          <div class="slider-ticks"><span>1%</span><span>50%</span><span>100%</span></div>
+        </div>
+        <button class="cta-btn launch-btn" id="launchBtn">
+          <span class="btn-icon">🚀</span> LAUNCH ROCKET
+        </button>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <span>GRAVITY<span class="accent">SIM</span> — Real Physics, Rendered in Browser</span>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

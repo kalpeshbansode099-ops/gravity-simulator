@@ -1,0 +1,869 @@
+/* ============================================
+   GRAVITY SIM — Premium Space UI
+   Glassmorphism + Neon Space Theme
+   ============================================ */
+
+/* === RESET & BASE === */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --accent: #00f5c3;
+  --accent2: #7b61ff;
+  --accent-glow: rgba(0, 245, 195, 0.35);
+  --glass-bg: rgba(8, 12, 28, 0.72);
+  --glass-border: rgba(255,255,255,0.08);
+  --glass-shine: rgba(255,255,255,0.04);
+  --text-primary: #e8eeff;
+  --text-muted: rgba(200,210,240,0.55);
+  --panel-w: 280px;
+  --ground-color: #1a3a1a;
+  --sky-top: #000510;
+  --sky-bot: #010e26;
+  --transition: 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  --font-head: 'Orbitron', monospace;
+  --font-body: 'Rajdhani', sans-serif;
+}
+
+/* === PLANET THEMES === */
+body.earth   { --accent: #00f5c3; --accent2: #0080ff; --accent-glow: rgba(0,245,195,0.3); --sky-top:#000d20; --sky-bot:#011836; --ground-color:#1a3a1a; }
+body.moon    { --accent: #c0c8e0; --accent2: #8890aa; --accent-glow: rgba(192,200,224,0.3); --sky-top:#050508; --sky-bot:#0a0a12; --ground-color:#2a2a2a; }
+body.mars    { --accent: #ff6b35; --accent2: #cc3300; --accent-glow: rgba(255,107,53,0.3); --sky-top:#1a0800; --sky-bot:#2d1000; --ground-color:#4a1a00; }
+body.jupiter { --accent: #f5a623; --accent2: #c87000; --accent-glow: rgba(245,166,35,0.3); --sky-top:#120a00; --sky-bot:#1e1000; --ground-color:#3a2200; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow-x: hidden;
+  background: var(--sky-top);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 16px;
+  transition: background var(--transition), color var(--transition);
+}
+
+/* === STAR CANVAS === */
+#starCanvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* === NEBULA LAYER === */
+.nebula {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.nebula::before {
+  content: '';
+  position: absolute;
+  width: 600px; height: 400px;
+  top: -100px; left: -150px;
+  background: radial-gradient(ellipse, rgba(100,0,180,0.07) 0%, transparent 70%);
+  animation: nebulaDrift1 18s ease-in-out infinite alternate;
+  border-radius: 50%;
+}
+.nebula::after {
+  content: '';
+  position: absolute;
+  width: 500px; height: 350px;
+  bottom: 10%; right: -100px;
+  background: radial-gradient(ellipse, rgba(0,180,180,0.06) 0%, transparent 70%);
+  animation: nebulaDrift2 22s ease-in-out infinite alternate;
+  border-radius: 50%;
+}
+@keyframes nebulaDrift1 {
+  0%   { transform: translate(0,0) scale(1); opacity: 0.6; }
+  100% { transform: translate(80px, 40px) scale(1.3); opacity: 1; }
+}
+@keyframes nebulaDrift2 {
+  0%   { transform: translate(0,0) scale(1.1); opacity: 0.5; }
+  100% { transform: translate(-60px, -30px) scale(0.85); opacity: 0.9; }
+}
+
+/* === SCAN LINE OVERLAY === */
+.scanlines {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 3px,
+    rgba(0,0,0,0.04) 3px,
+    rgba(0,0,0,0.04) 4px
+  );
+  animation: scanlineScroll 8s linear infinite;
+}
+@keyframes scanlineScroll {
+  from { background-position: 0 0; }
+  to   { background-position: 0 200px; }
+}
+
+/* === FLOATING PARTICLES === */
+#particleCanvas {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* === SHOOTING STARS === */
+.shooting-star {
+  position: fixed;
+  height: 2px;
+  background: linear-gradient(to right, transparent, rgba(255,255,255,0.9), transparent);
+  border-radius: 2px;
+  z-index: 1;
+  pointer-events: none;
+  animation: shootStar linear forwards;
+}
+@keyframes shootStar {
+  from { opacity: 1; transform: translateX(0) translateY(0); }
+  to   { opacity: 0; transform: translateX(300px) translateY(150px); }
+}
+
+/* === ATMOSPHERE LAYER === */
+.atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  transition: background var(--transition);
+}
+body.earth   .atmosphere { background: radial-gradient(ellipse at 50% 100%, rgba(0,80,255,0.12) 0%, transparent 70%); }
+body.moon    .atmosphere { background: radial-gradient(ellipse at 50% 100%, rgba(100,110,140,0.1) 0%, transparent 70%); }
+body.mars    .atmosphere { background: radial-gradient(ellipse at 50% 100%, rgba(200,60,0,0.18) 0%, transparent 70%); }
+body.jupiter .atmosphere { background: radial-gradient(ellipse at 50% 100%, rgba(200,110,0,0.2) 0%, transparent 70%); }
+
+/* === HEADER === */
+.site-header {
+  position: relative;
+  z-index: 100;
+  padding: 1.1rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid var(--glass-border);
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(12px);
+  animation: headerEntrance 1s cubic-bezier(0.22,1,0.36,1) both;
+  overflow: hidden;
+}
+.site-header::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 60%; height: 100%;
+  background: linear-gradient(to right, transparent, rgba(255,255,255,0.04), transparent);
+  animation: headerShine 5s ease-in-out 1.5s infinite;
+}
+@keyframes headerEntrance {
+  from { opacity: 0; transform: translateY(-24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes headerShine {
+  0%   { left: -100%; }
+  50%  { left: 140%; }
+  100% { left: 140%; }
+}
+.header-inner { text-align: center; }
+.logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: var(--font-head);
+  font-size: 1.6rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--text-primary);
+}
+.logo-icon {
+  color: var(--accent);
+  font-size: 1.2rem;
+  filter: drop-shadow(0 0 8px var(--accent));
+  animation: pulseIcon 2.5s ease-in-out infinite, logoSpin 12s linear infinite;
+}
+@keyframes logoSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+.accent { color: var(--accent); text-shadow: 0 0 14px var(--accent); }
+.tagline {
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-top: 0.15rem;
+}
+
+/* === LAYOUT === */
+.app-layout {
+  position: relative;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: var(--panel-w) 1fr var(--panel-w);
+  gap: 0;
+  height: calc(100vh - 80px - 38px);
+  min-height: 500px;
+}
+
+/* === PANELS === */
+.panel {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  border-right: 1px solid var(--glass-border);
+  padding: 1.4rem 1.2rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition: background var(--transition);
+}
+.planet-panel  { animation: panelSlideLeft  0.8s 0.1s cubic-bezier(0.22,1,0.36,1) both; }
+.controls-panel { animation: panelSlideRight 0.8s 0.2s cubic-bezier(0.22,1,0.36,1) both; }
+@keyframes panelSlideLeft {
+  from { opacity:0; transform: translateX(-30px); }
+  to   { opacity:1; transform: translateX(0); }
+}
+@keyframes panelSlideRight {
+  from { opacity:0; transform: translateX(30px); }
+  to   { opacity:1; transform: translateX(0); }
+}
+.controls-panel {
+  border-right: none;
+  border-left: 1px solid var(--glass-border);
+}
+.panel-title {
+  font-family: var(--font-head);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--glass-border);
+  text-shadow: 0 0 10px var(--accent-glow);
+}
+
+/* === PLANET BUTTONS === */
+.planet-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+  margin-bottom: 1.2rem;
+}
+.planet-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.85rem 0.4rem 0.75rem;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+}
+.planet-btn:hover {
+  background: rgba(255,255,255,0.08);
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 20px var(--accent-glow);
+}
+.planet-btn.active {
+  background: rgba(0,245,195,0.08);
+  border-color: var(--accent);
+  box-shadow: 0 0 20px var(--accent-glow), inset 0 0 10px rgba(0,245,195,0.05);
+  animation: planetBtnPulse 2s ease-in-out infinite;
+}
+@keyframes planetBtnPulse {
+  0%,100% { box-shadow: 0 0 20px var(--accent-glow), inset 0 0 10px rgba(0,245,195,0.05); }
+  50%     { box-shadow: 0 0 35px var(--accent-glow), 0 0 60px var(--accent-glow), inset 0 0 15px rgba(0,245,195,0.08); }
+}
+
+/* Orbit ring on active planet */
+.planet-btn.active .planet-icon::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 1px dashed var(--accent);
+  opacity: 0.5;
+  animation: orbitRing 4s linear infinite;
+}
+.planet-btn.active .planet-icon::after {
+  animation: orbitDot 4s linear infinite !important;
+}
+@keyframes orbitRing {
+  from { transform: rotate(0deg); opacity: 0.3; }
+  to   { transform: rotate(360deg); opacity: 0.6; }
+}
+
+/* Spinning planet icons */
+.earth-icon  { animation: planetRotate 20s linear infinite; }
+.mars-icon   { animation: planetRotate 30s linear infinite; }
+.moon-icon   { animation: planetRotate 40s linear infinite reverse; }
+.jupiter-icon{ animation: planetRotate 12s linear infinite; }
+@keyframes planetRotate {
+  from { filter: hue-rotate(0deg); }
+  to   { filter: hue-rotate(15deg); }
+}
+.planet-name {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+.planet-g {
+  font-size: 0.62rem;
+  color: var(--text-muted);
+  font-family: var(--font-head);
+}
+
+/* CSS Planet Icons */
+.planet-icon {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  position: relative;
+  flex-shrink: 0;
+}
+.earth-icon {
+  background: radial-gradient(circle at 35% 35%, #2e8b57, #1a5276, #0d2e4a);
+  box-shadow: 0 0 14px rgba(0,120,255,0.5), inset -4px -4px 8px rgba(0,0,0,0.4);
+}
+.earth-icon::after {
+  content:''; position:absolute; inset:0; border-radius:50%;
+  background: radial-gradient(circle at 65% 30%, rgba(255,255,255,0.15), transparent 50%),
+              radial-gradient(ellipse 40% 20% at 50% 55%, rgba(30,130,70,0.6), transparent);
+}
+.moon-icon {
+  background: radial-gradient(circle at 35% 35%, #d0d0d0, #8a8a8a, #555);
+  box-shadow: 0 0 10px rgba(160,160,160,0.4), inset -4px -4px 8px rgba(0,0,0,0.5);
+}
+.moon-icon::after {
+  content:''; position:absolute; top:8px; left:8px;
+  width:9px; height:9px; border-radius:50%;
+  background: rgba(0,0,0,0.3);
+  box-shadow: 15px 5px 0 rgba(0,0,0,0.2), 5px 18px 0 rgba(0,0,0,0.25);
+}
+.mars-icon {
+  background: radial-gradient(circle at 35% 35%, #cd5c5c, #a03020, #7a1f0f);
+  box-shadow: 0 0 14px rgba(200,60,0,0.5), inset -4px -4px 8px rgba(0,0,0,0.4);
+}
+.mars-icon::after {
+  content:''; position:absolute; inset:0; border-radius:50%;
+  background: radial-gradient(circle at 65% 30%, rgba(255,200,150,0.2), transparent 50%),
+              radial-gradient(ellipse 60% 15% at 50% 75%, rgba(100,40,20,0.6), transparent);
+}
+.jupiter-icon {
+  background: radial-gradient(circle at 35% 35%, #deb887, #cd853f, #8b6914);
+  box-shadow: 0 0 14px rgba(200,140,0,0.5), inset -4px -4px 8px rgba(0,0,0,0.4);
+}
+.jupiter-icon::after {
+  content:''; position:absolute; inset:0; border-radius:50%;
+  background: repeating-linear-gradient(
+    170deg,
+    transparent 0px, transparent 5px,
+    rgba(160,80,20,0.35) 5px, rgba(160,80,20,0.35) 8px,
+    transparent 8px, transparent 13px
+  );
+  border-radius:50%;
+}
+
+/* === INFO CARD === */
+.info-card {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+}
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  font-size: 0.82rem;
+}
+.info-row:last-child { border-bottom: none; }
+.info-label { color: var(--text-muted); }
+.info-val { font-family: var(--font-head); font-size: 0.75rem; font-weight: 600; }
+.info-val.accent { color: var(--accent); text-shadow: 0 0 8px var(--accent-glow); }
+
+/* === SIM ARENA === */
+.sky-layer {
+  position: absolute;
+  inset: 0 0 80px 0;
+  background: linear-gradient(to bottom, var(--sky-top), var(--sky-bot));
+  transition: background var(--transition);
+}
+body.mars    .sky-layer { background: linear-gradient(to bottom, #1a0800, #3d1500, #5c2010); }
+body.moon    .sky-layer { background: linear-gradient(to bottom, #050508, #0a0a12, #12121e); }
+body.jupiter .sky-layer { background: linear-gradient(to bottom, #120a00, #1e1200, #2e1800); }
+body.earth   .sky-layer { background: linear-gradient(to bottom, #000510, #001025, #011836); }
+
+/* Jupiter cloud bands in arena sky */
+body.jupiter .sky-layer::after {
+  content:''; position:absolute; inset:0;
+  background: repeating-linear-gradient(
+    175deg,
+    transparent 0%, transparent 12%,
+    rgba(120,60,10,0.12) 12%, rgba(120,60,10,0.12) 14%,
+    transparent 14%, transparent 26%
+  );
+  animation: jupiterBands 20s linear infinite;
+}
+@keyframes jupiterBands {
+  from { background-position: 0 0; }
+  to   { background-position: 0 400px; }
+}
+
+/* Mars dust storm effect */
+body.mars .sky-layer::before {
+  content:''; position:absolute; bottom:0; left:0; right:0; height:30%;
+  background: linear-gradient(to top, rgba(180,60,10,0.15), transparent);
+  animation: marsDust 6s ease-in-out infinite alternate;
+}
+@keyframes marsDust {
+  from { opacity: 0.4; transform: scaleY(0.8); }
+  to   { opacity: 1;   transform: scaleY(1.2); }
+}
+
+.ground-layer {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 80px;
+  background: var(--ground-color);
+  border-top: 2px solid var(--accent);
+  box-shadow: 0 -4px 30px var(--accent-glow);
+  transition: background var(--transition), border-color var(--transition), box-shadow var(--transition);
+}
+.ground-line {
+  position:absolute; top:0; left:0; right:0; height:2px;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent), 0 0 30px var(--accent-glow);
+  animation: groundPulse 2s ease-in-out infinite;
+}
+@keyframes groundPulse {
+  0%,100% { box-shadow: 0 0 8px var(--accent), 0 0 20px var(--accent-glow); opacity: 0.8; }
+  50%     { box-shadow: 0 0 20px var(--accent), 0 0 50px var(--accent-glow), 0 0 80px var(--accent-glow); opacity: 1; }
+}
+
+/* Animated ground grid lines */
+.ground-texture {
+  position:absolute; inset:0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent, transparent 40px,
+    rgba(255,255,255,0.03) 40px, rgba(255,255,255,0.03) 41px
+  );
+  animation: gridScroll 8s linear infinite;
+}
+@keyframes gridScroll {
+  from { background-position: 0 0; }
+  to   { background-position: 200px 0; }
+}
+
+/* Sim arena entrance */
+.sim-arena {
+  position: relative;
+  overflow: hidden;
+  background: transparent;
+  cursor: default;
+  display: flex;
+  flex-direction: column;
+  animation: arenaEntrance 0.9s 0.05s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes arenaEntrance {
+  from { opacity:0; transform: scaleY(0.95); }
+  to   { opacity:1; transform: scaleY(1); }
+}
+
+/* === DROP OBJECT === */
+.drop-obj {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  transform: translateX(-50%);
+  transition: width 0.3s, height 0.3s;
+}
+.obj-inner {
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.8), var(--accent) 40%, var(--accent2));
+  box-shadow: 0 0 20px var(--accent-glow), 0 0 40px rgba(0,0,0,0.5), inset -3px -3px 8px rgba(0,0,0,0.3);
+  width: 100%; height: 100%;
+  transition: background var(--transition), box-shadow var(--transition);
+  animation: objSpin 4s linear infinite;
+}
+.obj-trail {
+  position: absolute;
+  top: 0; left: 50%; transform: translateX(-50%);
+  width: 60%; 
+  border-radius: 50%;
+  background: linear-gradient(to top, transparent, var(--accent-glow));
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.obj-shadow {
+  position: absolute;
+  bottom: -12px; left: 50%; transform: translateX(-50%);
+  width: 70%; height: 10px;
+  background: radial-gradient(ellipse, rgba(0,0,0,0.6), transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* === ROCKET === */
+.rocket-wrap {
+  position: absolute;
+  z-index: 22;
+  left: 55%;
+  bottom: 82px;
+}
+.rocket {
+  position: relative;
+  text-align: center;
+  font-size: 2.4rem;
+  filter: drop-shadow(0 0 10px var(--accent-glow));
+  transition: transform 0.1s;
+}
+.rocket-body { line-height: 1; }
+.rocket-flame {
+  position: absolute;
+  bottom: -18px; left: 50%; transform: translateX(-50%);
+  width: 16px; height: 0;
+  background: linear-gradient(to bottom, #fff, #ff9500, #ff3300, transparent);
+  border-radius: 0 0 50% 50%;
+  transition: height 0.1s;
+  opacity: 0;
+}
+.rocket-flame.active { height: 30px; opacity: 1; animation: flameFlicker 0.08s ease infinite; }
+.rocket-trail-container {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 6px;
+  bottom: -2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  pointer-events: none;
+}
+
+/* === IMPACT FLASH === */
+.impact-flash {
+  position: absolute;
+  bottom: 78px; left: 50%;
+  transform: translateX(-50%) scale(0);
+  width: 120px; height: 40px;
+  background: radial-gradient(ellipse, var(--accent) 0%, rgba(0,245,195,0.3) 50%, transparent 80%);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: none;
+}
+.impact-flash.pop {
+  animation: impactPop 0.4s ease-out forwards;
+}
+
+/* === ARENA MSG === */
+.arena-msg {
+  position: absolute;
+  top: 50%; left: 50%; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center; gap: 0.6rem;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  letter-spacing: 0.1em;
+  text-align: center;
+  pointer-events: none;
+  animation: arenaFloat 3s ease-in-out infinite;
+  transition: opacity 0.3s;
+}
+.arena-msg-icon { font-size: 1.8rem; display: block; animation: arrowBounce 1.2s ease infinite; }
+.arena-msg.hidden { opacity: 0; }
+
+/* === RESULT BANNER === */
+.result-banner {
+  position: absolute;
+  top: 16%; left: 50%; transform: translateX(-50%);
+  min-width: 220px; max-width: 90%;
+  background: var(--glass-bg);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  padding: 0.75rem 1.4rem;
+  text-align: center;
+  font-family: var(--font-head);
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  text-shadow: 0 0 10px var(--accent-glow);
+  box-shadow: 0 0 30px var(--accent-glow);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+  z-index: 40;
+}
+.result-banner.show { opacity: 1; }
+
+/* === CONTROLS PANEL === */
+.control-group {
+  margin-bottom: 1rem;
+}
+.ctrl-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-bottom: 0.4rem;
+  letter-spacing: 0.04em;
+}
+.ctrl-val {
+  font-family: var(--font-head);
+  font-size: 0.72rem;
+  color: var(--accent);
+}
+.slider {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255,255,255,0.1);
+  outline: none;
+  cursor: pointer;
+}
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent), 0 0 20px var(--accent-glow);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.slider::-webkit-slider-thumb:hover { transform: scale(1.3); }
+.slider-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+  padding: 0 2px;
+}
+
+/* === BUTTONS === */
+.btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+}
+.cta-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: rgba(0,245,195,0.06);
+  color: var(--accent);
+  font-family: var(--font-head);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: all 0.22s ease;
+  box-shadow: 0 0 10px var(--accent-glow);
+}
+.cta-btn:hover {
+  background: rgba(0,245,195,0.14);
+  box-shadow: 0 0 22px var(--accent), 0 0 40px var(--accent-glow);
+  transform: translateY(-1px);
+}
+.cta-btn:active { transform: translateY(0); }
+.reset-btn {
+  border-color: rgba(255,255,255,0.2);
+  color: var(--text-muted);
+  background: rgba(255,255,255,0.03);
+  box-shadow: none;
+}
+.reset-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 15px var(--accent-glow);
+}
+.launch-btn {
+  width: 100%;
+  padding: 0.8rem;
+  margin-top: 0.6rem;
+  font-size: 0.72rem;
+  border-color: var(--accent2);
+  color: var(--accent2);
+  background: rgba(123,97,255,0.07);
+  box-shadow: 0 0 12px rgba(123,97,255,0.3);
+}
+body.mars    .launch-btn { border-color: #ff6b35; color: #ff6b35; background: rgba(255,107,53,0.07); box-shadow: 0 0 12px rgba(255,107,53,0.3); }
+body.moon    .launch-btn { border-color: #aab0c8; color: #aab0c8; background: rgba(170,176,200,0.07); }
+body.jupiter .launch-btn { border-color: #f5a623; color: #f5a623; background: rgba(245,166,35,0.07); }
+.launch-btn:hover {
+  background: rgba(123,97,255,0.15);
+  box-shadow: 0 0 25px rgba(123,97,255,0.6);
+}
+
+/* === STATS GRID === */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+}
+.stat-box {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  padding: 0.6rem 0.7rem;
+  text-align: center;
+  transition: border-color 0.3s;
+}
+.stat-box:hover { border-color: var(--accent); }
+.highlight-box {
+  border-color: rgba(0,245,195,0.25);
+  background: rgba(0,245,195,0.04);
+  grid-column: span 2;
+}
+.stat-label { font-size: 0.6rem; letter-spacing: 0.1em; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.2rem; }
+.stat-value {
+  font-family: var(--font-head);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-shadow: 0 0 10px var(--accent-glow);
+  transition: color var(--transition), text-shadow var(--transition);
+}
+.stat-value.updated {
+  animation: statPop 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes statPop {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.25); color: #fff; text-shadow: 0 0 20px var(--accent); }
+  100% { transform: scale(1); }
+}
+
+/* Button ripple */
+.cta-btn { position: relative; overflow: hidden; }
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.25);
+  transform: scale(0);
+  animation: rippleAnim 0.5s linear;
+  pointer-events: none;
+}
+@keyframes rippleAnim {
+  to { transform: scale(4); opacity: 0; }
+}
+
+/* Drop button idle pulse */
+.drop-btn {
+  animation: dropBtnIdle 3s ease-in-out infinite;
+}
+@keyframes dropBtnIdle {
+  0%,100% { box-shadow: 0 0 10px var(--accent-glow); }
+  50%     { box-shadow: 0 0 25px var(--accent), 0 0 50px var(--accent-glow); }
+}
+.highlight-box .stat-value { font-size: 1.4rem; }
+.stat-unit { font-size: 0.6rem; color: var(--text-muted); margin-top: 0.1rem; }
+
+/* === ESCAPE SECTION === */
+.escape-section { }
+.escape-info {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 0.8rem;
+  padding: 0.5rem 0.7rem;
+  background: rgba(255,255,255,0.03);
+  border-radius: 8px;
+  border: 1px solid var(--glass-border);
+}
+
+/* === FOOTER === */
+.site-footer {
+  position: relative;
+  z-index: 100;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-head);
+  font-size: 0.58rem;
+  letter-spacing: 0.2em;
+  color: var(--text-muted);
+  background: rgba(0,0,0,0.5);
+  border-top: 1px solid var(--glass-border);
+}
+
+/* === SCROLLBAR === */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 4px; opacity: 0.4; }
+
+/* === ANIMATIONS === */
+@keyframes pulseIcon {
+  0%, 100% { filter: drop-shadow(0 0 6px var(--accent)); }
+  50%       { filter: drop-shadow(0 0 18px var(--accent)); }
+}
+@keyframes objSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+@keyframes impactPop {
+  0%   { opacity: 1; transform: translateX(-50%) scale(0.3); }
+  40%  { opacity: 0.9; transform: translateX(-50%) scale(1.4); }
+  100% { opacity: 0; transform: translateX(-50%) scale(2); }
+}
+@keyframes arenaFloat {
+  0%, 100% { transform: translate(-50%, -50%); }
+  50%       { transform: translate(-50%, calc(-50% - 8px)); }
+}
+@keyframes arrowBounce {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(6px); }
+}
+@keyframes flameFlicker {
+  0%   { height: 28px; opacity: 0.95; }
+  50%  { height: 34px; opacity: 1; }
+  100% { height: 28px; opacity: 0.95; }
+}
+@keyframes rocketTrailDot {
+  from { opacity: 0.7; transform: scaleX(1); }
+  to   { opacity: 0; transform: scaleX(0.3); }
+}
+@keyframes escapeWin {
+  0%   { text-shadow: 0 0 10px var(--accent); }
+  50%  { text-shadow: 0 0 30px var(--accent), 0 0 60px var(--accent); }
+  100% { text-shadow: 0 0 10px var(--accent); }
+}
+
+/* Panel scrollbar width */
+.panel { scrollbar-width: thin; scrollbar-color: var(--accent) transparent; }
+
+/* Responsive */
+@media (max-width: 900px) {
+  :root { --panel-w: 220px; }
+}
+@media (max-width: 680px) {
+  .app-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 320px auto;
+    height: auto;
+  }
+  .panel { padding: 1rem; }
+  .planet-grid { grid-template-columns: repeat(4, 1fr); }
+  .controls-panel { border-left: none; border-top: 1px solid var(--glass-border); }
+}
